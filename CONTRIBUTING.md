@@ -87,7 +87,7 @@ has a few rules:
   match.
 
 For a longer explanation, see
-[`docs/guides/thinking-in-architecture.md`](docs/guides/thinking-in-architecture.md)
+[Architecture](https://open.codrlabs.com/vizably/architecture/) on Codrlabs Open
 and [`docs/plans/architecture-map.md`](docs/plans/architecture-map.md) §6.
 
 ### Keep the UI accessible
