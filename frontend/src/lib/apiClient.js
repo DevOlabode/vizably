@@ -66,6 +66,9 @@ export class ApiClient {
       if (code) err.code = code
       if (storageRef) err.storageRef = storageRef
       if (installUrl) err.installUrl = installUrl
+      // Seconds to wait, sent with a 429.
+      const retryAfter = Number(res.headers?.get('Retry-After'))
+      if (retryAfter > 0) err.retryAfter = retryAfter
       throw err
     }
 

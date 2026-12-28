@@ -1,9 +1,41 @@
+import { useState } from 'react'
 import { Button, Card, CodeBlock, SeverityBadge } from '../design-system'
 import { Ico } from '../lib/icons'
 
-/** Problem detail / fix view. */
-export default function ProblemView({ problem, onBack }) {
+const elements = (n) => `${n} element${n === 1 ? '' : 's'}`
+
+/** Icon + message for each state of "Check again". */
+const CHECK_MESSAGES = {
+  checking: () => ['Loader2', 'Scanning the page again…'],
+  fixed: () => ['CircleCheck', 'Fixed: not found any more.'],
+  failing: ({ count }) => ['CircleX', `Still failing on ${elements(count)}.`],
+  review: ({ count }) => ['Hand', `No longer failing, but the scanner couldn’t tell for ${elements(count)}. Check by hand.`],
+  error: ({ error }) => (error.status === 429 && error.retryAfter
+    ? ['Clock', `You can check again in ${Math.ceil(error.retryAfter / 60)} min.`]
+    : ['TriangleAlert', `Couldn’t check again: ${error.message}`]),
+}
+
+/**
+ * Problem detail / fix view.
+ *
+ * `onRecheck(problem)` re-scans the page and resolves to
+ * `{ status: 'fixed' | 'failing' | 'review', count }`.
+ */
+export default function ProblemView({ problem, onBack, onRecheck }) {
   const p = problem
+  const [check, setCheck] = useState(null)
+  const checking = check?.status === 'checking'
+  const [checkIcon, checkMessage] = check ? CHECK_MESSAGES[check.status](check) : []
+
+  const checkAgain = async () => {
+    setCheck({ status: 'checking' })
+    try {
+      setCheck(await onRecheck(p))
+    } catch (error) {
+      setCheck({ status: 'error', error })
+    }
+  }
+
   return (
     <div style={{ width: '100%', maxWidth: 760, margin: '0 auto', padding: '28px 24px 64px' }}>
       <button onClick={onBack} style={{
@@ -49,7 +81,13 @@ export default function ProblemView({ problem, onBack }) {
           </ol>
         </Card>
         <div style={{ display: 'flex', gap: 10, marginTop: 22 }}>
-          <Button variant="primary" iconLeft={Ico('Check', 17, '#fff')}>{p.needsReview ? 'Mark as checked' : 'Mark as fixed'}</Button>
+          {p.needsReview ? (
+            <Button variant="primary" iconLeft={Ico('Check', 17, '#fff')}>Mark as checked</Button>
+          ) : (
+            <Button variant="primary" iconLeft={Ico('RefreshCw', 17, '#fff')} disabled={checking} onClick={checkAgain}>
+              {checking ? 'Checking…' : 'Check again'}
+            </Button>
+          )}
           {p.helpUrl && (
             <Button variant="secondary" iconLeft={Ico('ExternalLink', 16)}
               onClick={() => window.open(p.helpUrl, '_blank', 'noopener')}>
@@ -57,6 +95,13 @@ export default function ProblemView({ problem, onBack }) {
             </Button>
           )}
         </div>
+        {/* Always rendered, so screen readers announce the message when it appears. */}
+        <p role="status" style={{
+          display: 'flex', gap: 8, alignItems: 'flex-start', margin: check ? '14px 0 0' : 0,
+          font: 'var(--font-body)', color: 'var(--text-strong)', lineHeight: 1.5,
+        }}>
+          {check && <>{Ico(checkIcon, 18)}<span>{checkMessage}</span></>}
+        </p>
       </section>
     </div>
   )
