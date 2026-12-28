@@ -17,7 +17,7 @@ const QUESTIONS = [
   { id: 'confusing', label: 'Was anything confusing?' },
   { id: 'ease', label: 'How easy was it to run a scan?', scale: true },
   { id: 'usefulness', label: 'How useful were the scan results?', scale: true },
-  { id: 'meaning', label: 'Did you understand what each accessibility issue meant?', important: true },
+  { id: 'meaning', label: 'Did you understand what each issue meant?', important: true },
   { id: 'fix', label: 'Did the suggested fix give you enough information to act?', important: true },
   { id: 'frustrating', label: 'What was the most frustrating part?', important: true },
   { id: 'useful', label: 'What was the most useful part?' },
@@ -67,7 +67,7 @@ export default function TestFeedbackView() {
       </p>
       <h1 style={{ fontSize: 'var(--text-2xl)', margin: '0 0 12px' }}>Try Vizably, then tell us where it failed</h1>
       <p style={{ font: 'var(--font-body)', color: 'var(--text-body)', lineHeight: 1.7, margin: '0 0 28px' }}>
-        Do not explain how Vizably works before they begin. You want to see where the interface naturally fails.
+        Work through the tasks in order, then answer the questions below. There are no right or wrong answers. If something is unclear, that is exactly what we want to hear.
       </p>
 
       <ol style={{ margin: '0 0 40px', padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 16 }}>
