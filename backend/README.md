@@ -129,6 +129,7 @@ shared via the repo.
    - `GITHUB_REDIRECT_URI=http://localhost:3000/api/auth/github/callback`
    - `GITHUB_APP_ID` — numeric **App ID** from the app **General** settings page
    - `GITHUB_APP_PRIVATE_KEY` — PEM from **Private keys** (Generate a private key).
+     Wrap the whole multi-line value in double quotes, or only its first line is read.
      Repo writes use **installation tokens** signed with this key; OAuth client
      credentials alone are not enough for Contents writes.
    - `SESSION_SECRET` and `ENCRYPTION_KEY` (see above)
