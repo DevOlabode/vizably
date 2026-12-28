@@ -100,7 +100,12 @@ export default function ProblemView({ problem, onBack, onRecheck }) {
           display: 'flex', gap: 8, alignItems: 'flex-start', margin: check ? '14px 0 0' : 0,
           font: 'var(--font-body)', color: 'var(--text-strong)', lineHeight: 1.5,
         }}>
-          {check && <>{Ico(checkIcon, 18)}<span>{checkMessage}</span></>}
+          {check && (
+            <>
+              <span className={checking ? 'ev-spin' : undefined} style={{ display: 'inline-flex', flexShrink: 0 }}>{Ico(checkIcon, 18)}</span>
+              <span>{checkMessage}</span>
+            </>
+          )}
         </p>
       </section>
     </div>
