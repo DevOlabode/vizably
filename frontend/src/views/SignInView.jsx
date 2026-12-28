@@ -1,10 +1,10 @@
 import { Card, Logo } from '../design-system'
-import { Ico, GoogleMark } from '../lib/icons'
+import { Ico } from '../lib/icons'
 
 /**
- * Sign in — connect with GitHub or Google. We use the provider only to
- * identify you; saved scans live in YOUR own storage (a private repo or
- * your Drive), never on vizably's servers.
+ * Sign in — connect with GitHub. We use the provider only to identify you;
+ * saved scans live in YOUR own storage (a private repo), never on vizably's
+ * servers.
  *
  * `onAuth(provider)` starts the real OAuth redirect (see App.jsx).
  */
@@ -43,8 +43,6 @@ export default function SignInView({ onNav, onAuth }) {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <Provider id="github" icon={Ico('Github', 22)} label="Continue with GitHub"
               sub="Scans saved to a private repo in your account" />
-            <Provider id="google" icon={GoogleMark(22)} label="Continue with Google"
-              sub="Scans saved to your Google Drive" />
           </div>
         </Card>
 

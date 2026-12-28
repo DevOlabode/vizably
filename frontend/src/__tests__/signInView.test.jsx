@@ -11,12 +11,10 @@ describe('SignInView', () => {
     expect(onAuth).toHaveBeenCalledWith('github')
   })
 
-  it('calls onAuth with google when Continue with Google is clicked', () => {
-    const onAuth = vi.fn()
-    render(<SignInView onNav={vi.fn()} onAuth={onAuth} />)
+  it('does not offer Google sign-in while it is not configured', () => {
+    render(<SignInView onNav={vi.fn()} onAuth={vi.fn()} />)
 
-    fireEvent.click(screen.getByRole('button', { name: /continue with google/i }))
-    expect(onAuth).toHaveBeenCalledWith('google')
+    expect(screen.queryByText(/google/i)).not.toBeInTheDocument()
   })
 
   it('navigates to terms and privacy', () => {

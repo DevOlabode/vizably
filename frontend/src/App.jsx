@@ -352,10 +352,7 @@ function AppRoutes() {
     }
   }
 
-  const auth = (p) => {
-    if (p === 'google') return
-    apiClient.githubLogin()
-  }
+  const auth = () => apiClient.githubLogin()
 
   const connectDone = async () => {
     await refreshUser()
