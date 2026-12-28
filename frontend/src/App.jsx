@@ -43,7 +43,7 @@ const PATHS = {
   privacy: '/privacy',
   terms: '/terms',
   feedback: '/feedback',
-  testFeedback: '/test-feedback',
+  testFeedback: '/feedback/usability',
 }
 
 function routeKeyFor(pathname) {
