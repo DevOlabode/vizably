@@ -29,7 +29,7 @@ export default function ResultsView({ data, onOpenProblem, scanId, onDelete, sca
   }
 
   return (
-    <div style={{ width: '100%', maxWidth: 880, margin: '0 auto', padding: '36px 24px 64px' }}>
+    <div style={{ width: '100%', maxWidth: 880, margin: '0 auto', padding: '36px 24px 64px' }}><table className="print-layout"><tbody><tr><td className="print-layout-cell">
       {/* Summary */}
       <div data-noprint style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 6, flexWrap: 'wrap' }}>
         <div style={{ font: 'var(--font-label)', color: 'var(--accent)', letterSpacing: '0.08em', textTransform: 'uppercase', fontSize: 'var(--text-xs)' }}>Scan complete</div>
@@ -195,8 +195,8 @@ export default function ResultsView({ data, onOpenProblem, scanId, onDelete, sca
       {/* Print-only footer: the W3C report template asks a report to state the
           date, the tool and the URL reviewed. Hidden on screen, repeated at
           the bottom of every printed page via position: fixed. */}
-      <div className="print-footer">
-        Automated scan of {data.url} with Vizably (vizably.vercel.app) on {footerDate}. Tools can’t
+      </td></tr></tbody><tfoot className="print-footer-space"><tr><td><div className="print-footer-spacer" /></td></tr></tfoot></table><div className="print-footer">
+        Automated scan of {data.url} with Vizably (vizably-one.vercel.app) on {footerDate}. Tools can’t
         check everything automatically, so some checks still need a person.
       </div>
     </div>
