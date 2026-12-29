@@ -190,6 +190,19 @@ export class ApiClient {
   }
 
   /**
+   * Send usability-test answers to the team.
+   * @param {{ answers: { question: string, answer: string }[], replyTo?: string }} feedback
+   * @returns {Promise<{ success: true }>}
+   */
+  sendFeedback(feedback) {
+    return this._request('/api/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(feedback),
+    })
+  }
+
+  /**
    * Get already-computed scan results for `url`.
    * @param {string} url
    * @returns {Promise<ScanResult>}
