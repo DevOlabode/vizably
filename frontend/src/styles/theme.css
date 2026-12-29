@@ -338,7 +338,7 @@ html, body { margin: 0; height: 100%; background: var(--bg-subtle); }
 
 /* Print-only report footer: hidden on screen, repeated at the bottom of
    every printed page (position: fixed repeats per page in Chrome/Firefox). */
-.print-footer { display: none; }
+.print-footer { display: none; } .print-layout { width: 100%; border-collapse: collapse; } .print-layout-cell { padding: 0; vertical-align: top; } .print-footer-space { display: none; }
 
 @media print {
   header, footer, [data-noprint] { display: none !important; }
@@ -350,11 +350,11 @@ html, body { margin: 0; height: 100%; background: var(--bg-subtle); }
     bottom: 0;
     left: 0;
     right: 0;
-    padding: 8px 16mm;
+    padding: 8px 0;
     border-top: 1px solid #ddd;
     background: #fff;
     font-size: 10px;
     line-height: 1.5;
-    color: #444;
+    color: #444; } tfoot.print-footer-space { display: table-footer-group; } .print-footer-spacer { height: 32px; } .print-footer { box-sizing: border-box;
   }
 }
