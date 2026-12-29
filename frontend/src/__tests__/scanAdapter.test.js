@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { toScanViewModel, wcagFromTags } from '../lib/scanAdapter'
+import { recheckRule, toScanViewModel, wcagFromTags } from '../lib/scanAdapter'
 import { scanResultFixture } from './fixtures/scanResult'
 
 describe('wcagFromTags', () => {
@@ -69,5 +69,20 @@ describe('toScanViewModel', () => {
 
   it('gives saved scans without needsManualReview an empty list', () => {
     expect(toScanViewModel({ problems: {}, whatsGood: [] }, 'u').needsReview).toEqual([])
+  })
+})
+
+describe('recheckRule', () => {
+  it('reports a rule that still fails, with the new count', () => {
+    expect(recheckRule(scanResultFixture, 'image-alt')).toEqual({ status: 'failing', count: 3 })
+  })
+
+  it('reports a rule that is gone as fixed', () => {
+    expect(recheckRule(scanResultFixture, 'label')).toEqual({ status: 'fixed', count: 0 })
+  })
+
+  it('does not call a rule fixed when axe could no longer decide', () => {
+    const undecided = { ...scanResultFixture, problems: {} }
+    expect(recheckRule(undecided, 'color-contrast').status).toBe('review')
   })
 })

@@ -302,4 +302,17 @@ describe('ApiClient', () => {
     )
     expect(result).toEqual({ deletedCount: 2, scanCount: 0, scans: [] })
   })
+
+  it('passes Retry-After on to the caller when rate limited', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 429,
+      statusText: 'Too Many Requests',
+      headers: new Headers({ 'Retry-After': '900' }),
+      json: async () => ({ error: 'Too many scans', code: 'RATE_LIMITED' }),
+    })
+    const client = new ApiClient({ fetchImpl })
+
+    await expect(client.runScan('https://example.com')).rejects.toMatchObject({ status: 429, retryAfter: 900 })
+  })
 })
