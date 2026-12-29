@@ -67,7 +67,7 @@ function AuthLoadingIndicator() {
  * /results — renders the in-memory scan; on a deep link / refresh it
  * reloads a saved report (?scanId=) or re-fetches by ?url=.
  */
-function ResultsRoute({ scan, onOpenProblem, onDelete }) {
+function ResultsRoute({ scan, scannedAt, onOpenProblem, onDelete }) {
   const [params] = useSearchParams()
   const scanId = params.get('scanId')
   const url = params.get('url')
@@ -78,7 +78,7 @@ function ResultsRoute({ scan, onOpenProblem, onDelete }) {
         data={scan}
         onOpenProblem={onOpenProblem}
         scanId={scanId || undefined}
-        onDelete={scanId ? onDelete : undefined}
+        onDelete={scanId ? onDelete : undefined} scannedAt={scannedAt}
       />
     )
   }
@@ -190,7 +190,7 @@ function AppRoutes() {
   const navigate = useNavigate()
   const location = useLocation()
 
-  const [scan, setScan] = useState(null)
+  const [scan, setScan] = useState(null); const [scanScannedAt, setScanScannedAt] = useState(null)
   const [problem, setProblem] = useState(null)
   const [user, setUser] = useState(null)
   const [authLoading, setAuthLoading] = useState(true)
@@ -266,7 +266,7 @@ function AppRoutes() {
   const handleScan = async (url) => {
     const result = await apiClient.runScan(url)
     if (!result) throw new Error('The scanner returned no results — the site may have blocked it.')
-    setScan(toScanViewModel(result, url))
+    setScan(toScanViewModel(result, url)); setScanScannedAt(null)
     setProblem(null)
 
     if (result.account) {
@@ -306,7 +306,7 @@ function AppRoutes() {
     setProblem(null)
     try {
       const payload = await apiClient.getSavedScan(s.id)
-      setScan(toScanViewModel(payload.result, payload.url))
+      setScan(toScanViewModel(payload.result, payload.url)); setScanScannedAt(payload.scannedAt)
     } catch {
       setScan(null)
     }
@@ -467,7 +467,7 @@ function AppRoutes() {
     <AppShell route={route} onNav={nav} authed={authed && storageReady} user={shellUser} theme={theme} onToggleTheme={toggleTheme}>
       <Routes>
         <Route path={PATHS.landing} element={<LandingView onScan={handleScan} />} />
-        <Route path={PATHS.results} element={<ResultsRoute scan={scan} onOpenProblem={openProblem} onDelete={deleteSaved} />} />
+        <Route path={PATHS.results} element={<ResultsRoute scan={scan} scannedAt={scanScannedAt} onOpenProblem={openProblem} onDelete={deleteSaved} />} />
         <Route path={`${PATHS.problem}/:id`} element={<ProblemRoute scan={scan} problem={problem} onBack={backToResults} />} />
         <Route path={PATHS.story} element={<StoryView onNav={nav} />} />
         <Route path={PATHS.donate} element={<DonateView onNav={nav} />} />
