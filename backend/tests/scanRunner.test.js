@@ -4,6 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const vm = require('node:vm');
 
 const ScanRunner = require('../services/scanRunner');
 
@@ -92,15 +93,15 @@ test('run navigates, injects axe, transforms, and closes the browser', async () 
   ]);
 });
 
-test('run asks axe for violations and incomplete, keeping rule titles without per-node payloads', async () => {
+test('run asks axe for violations and incomplete result types only', async () => {
   const { puppeteer, browser, page } = createMockPuppeteer();
   let axeCall = null;
   page.evaluate = async (fn) => {
-    const vm = require('node:vm');
+
     const fakeAxe = {
       run: (...args) => {
-        axeCall = args;
-        const callback = args[args.length - 1];
+      
+        axeCall = args; const callback = args[args.length - 1];
         callback(null, { violations: [], passes: [], incomplete: [] });
       },
     };
