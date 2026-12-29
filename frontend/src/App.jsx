@@ -266,7 +266,7 @@ function AppRoutes() {
   /** Run a live scan; for a signed-in user, pick up the saved copy too. */
   const runScan = async (url) => {
     const result = await apiClient.runScan(url)
-    setScan(toScanViewModel(result, url)); setScanScannedAt(null)
+    setScanScannedAt(null)
     setProblem(null)
     // A failed scan is `null`, or just `{ account }` when signed in.
     if (!result?.problems) throw new Error('The scanner returned no results — the site may have blocked it.')
