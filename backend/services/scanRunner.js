@@ -160,7 +160,7 @@ class ScanRunner {
 
       await page.addScriptTag({ content: this.axe.source });
       const axeResults = await page.evaluate(() => {
-        return new Promise((resolve) => {
+        return new Promise((resolve, reject) => {
           // Ask axe for the result types we actually use: `violations` (the
           // problems) and `incomplete` (the needs-review items). Passes and
           // inapplicable rules keep their rule-level titles (whatsGood only
@@ -171,7 +171,7 @@ class ScanRunner {
             document,
             { resultTypes: ['violations', 'incomplete'] },
             (err, results) => {
-              if (err) throw err;
+              if (err) { reject(err); return; }
               resolve(results);
             },
           );
