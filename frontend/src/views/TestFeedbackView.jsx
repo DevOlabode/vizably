@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-
-const MAILTO = 'solabode223@gmail.com'
+import { Button, Input } from '../design-system'
+import { apiClient } from '../lib/apiClient'
 
 const TASKS = [
   ['First impression', 'Without looking at any documentation, what do you think Vizably does?'],
@@ -47,17 +47,50 @@ const fieldStyle = {
   font: 'var(--font-body)',
 }
 
-export default function TestFeedbackView() {
+/** Moves screen readers and the view to the thank-you message. */
+const focusOnMount = (element) => element?.focus()
+
+export default function TestFeedbackView({ client = apiClient }) {
   const [answers, setAnswers] = useState({})
+  const [email, setEmail] = useState('')
+  const [status, setStatus] = useState('editing') // 'editing' | 'sending' | 'sent'
+  const [error, setError] = useState('')
+  const sending = status === 'sending'
 
   function setAnswer(id, value) {
     setAnswers((prev) => ({ ...prev, [id]: value }))
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
-    const body = QUESTIONS.map((q) => `${q.label}\n${(answers[q.id] || '').trim() || '(blank)'}`).join('\n\n')
-    window.location.href = `mailto:${MAILTO}?subject=${encodeURIComponent('Vizably test feedback')}&body=${encodeURIComponent(body)}`
+    if (sending) return
+    setStatus('sending')
+    setError('')
+    try {
+      await client.sendFeedback({
+        answers: QUESTIONS.map((q) => ({ question: q.label, answer: answers[q.id] || '' })),
+        replyTo: email.trim() || undefined,
+      })
+      setStatus('sent')
+    } catch (err) {
+      // The form stays filled in, so nothing the tester wrote is lost.
+      setError(err.message)
+      setStatus('editing')
+    }
+  }
+
+  if (status === 'sent') {
+    return (
+      <div style={{ width: '100%', maxWidth: 720, margin: '0 auto', padding: '96px 24px', boxSizing: 'border-box', textAlign: 'center' }}>
+        <h1 ref={focusOnMount} tabIndex={-1} style={{ fontSize: 'var(--text-2xl)', margin: '0 0 12px', outline: 'none' }}>
+          Thank you for your feedback
+        </h1>
+        <p style={{ font: 'var(--font-body)', color: 'var(--text-body)', lineHeight: 1.7, margin: '0 0 24px' }}>
+          Your answers have been sent, and they’ll help make Vizably better.
+        </p>
+        <Link to="/" style={{ color: 'var(--text-link)', font: 'var(--font-label)' }}>Back to Vizably</Link>
+      </div>
+    )
   }
 
   return (
@@ -76,8 +109,9 @@ export default function TestFeedbackView() {
             <div style={{ font: 'var(--font-label)', color: 'var(--text-strong)', marginBottom: 6 }}>Task {i + 1} — {title}</div>
             <p style={{ font: 'var(--font-body)', color: 'var(--text-body)', lineHeight: 1.6, margin: 0 }}>“{prompt}”</p>
             {i === 1 && (
-              <Link to="/" style={{ display: 'inline-block', marginTop: 10, color: 'var(--accent)', font: 'var(--font-label)' }}>
-                Open the scanner
+              // A new tab, so answers already typed below are not lost.
+              <Link to="/" target="_blank" rel="noopener" style={{ display: 'inline-block', marginTop: 10, color: 'var(--accent)', font: 'var(--font-label)' }}>
+                Open the scanner (opens in a new tab)
               </Link>
             )}
           </li>
@@ -114,6 +148,7 @@ export default function TestFeedbackView() {
               <textarea
                 id={q.id}
                 rows={3}
+                maxLength={2000}
                 value={answers[q.id] || ''}
                 onChange={(event) => setAnswer(q.id, event.target.value)}
                 style={fieldStyle}
@@ -121,13 +156,23 @@ export default function TestFeedbackView() {
             )}
           </div>
         ))}
-        <button type="submit" style={{
-          alignSelf: 'flex-start', padding: '10px 22px', borderRadius: 'var(--radius-pill)',
-          border: '1px solid var(--accent)', background: 'var(--accent)', color: '#fff',
-          font: 'var(--font-label)', cursor: 'pointer',
-        }}>
-          Send feedback
-        </button>
+        <Input
+          label="Your email (optional)"
+          type="email"
+          autoComplete="email"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          hint="Only if you’re happy for us to follow up."
+        />
+        <p style={{ font: 'var(--font-body)', fontSize: 'var(--text-sm)', color: 'var(--text-muted)', lineHeight: 1.6, margin: 0 }}>
+          Your answers are emailed to the Vizably team through a service called Resend. Please don’t include passwords or private links.
+        </p>
+        <Button type="submit" pill disabled={sending} style={{ alignSelf: 'flex-start' }}>
+          {sending ? 'Sending…' : 'Send feedback'}
+        </Button>
+        {error && (
+          <p role="alert" style={{ font: 'var(--font-body)', color: 'var(--sev-critical-fg)', lineHeight: 1.5, margin: 0 }}>{error}</p>
+        )}
       </form>
     </div>
   )

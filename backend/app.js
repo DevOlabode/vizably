@@ -16,6 +16,8 @@ const mockScanResults = require('./data/mockScanResults');
 const ScanRunner = require('./services/scanRunner');
 const AuthService = require('./services/authService');
 const StorageService = require('./services/storageService');
+const FeedbackController = require('./controllers/feedbackController');
+const FeedbackService = require('./services/feedbackService');
 const makeScanRateLimit = require('./middleware/scanRateLimit');
 
 const scanRunner = new ScanRunner();
@@ -60,10 +62,20 @@ function buildApp(overrides = {}) {
       storageService,
     });
 
+  const feedbackController = new FeedbackController({
+    feedbackService: overrides.feedbackService || new FeedbackService(),
+  });
+
   // Built per app so each instance (and each test app) starts with fresh counts.
   const scanRateLimit = overrides.scanRateLimit || makeScanRateLimit();
 
-  mountRoutes(app, { scanController, authService, storageService, scanRateLimit });
+  mountRoutes(app, {
+    scanController,
+    authService,
+    storageService,
+    scanRateLimit,
+    feedbackController,
+  });
 
   return app;
 }
