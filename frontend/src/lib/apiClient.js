@@ -66,6 +66,9 @@ export class ApiClient {
       if (code) err.code = code
       if (storageRef) err.storageRef = storageRef
       if (installUrl) err.installUrl = installUrl
+      // Seconds to wait, sent with a 429.
+      const retryAfter = Number(res.headers?.get('Retry-After'))
+      if (retryAfter > 0) err.retryAfter = retryAfter
       throw err
     }
 
@@ -183,6 +186,19 @@ export class ApiClient {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ url }),
+    })
+  }
+
+  /**
+   * Send usability-test answers to the team.
+   * @param {{ answers: { question: string, answer: string }[], replyTo?: string }} feedback
+   * @returns {Promise<{ success: true }>}
+   */
+  sendFeedback(feedback) {
+    return this._request('/api/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(feedback),
     })
   }
 

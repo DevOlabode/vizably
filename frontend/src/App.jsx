@@ -15,12 +15,13 @@ import DashboardView from './views/DashboardView'
 import AccountView from './views/AccountView'
 import LegalView from './views/LegalView'
 import FeedbackView from './views/FeedbackView'
+import TestFeedbackView from './views/TestFeedbackView'
 import NotFoundView from './views/NotFoundView'
 import ScanProgressIndicator from './components/ScanProgressIndicator'
 import { apiClient } from './lib/apiClient'
 import { buildAccountExport, downloadJson, downloadPdf } from './lib/accountExport'
 import { useScan } from './hooks/useScan'
-import { toScanViewModel } from './lib/scanAdapter'
+import { recheckRule, toScanViewModel } from './lib/scanAdapter'
 import {
   hasAttachedStorage,
   mergeAccountUpdate,
@@ -42,6 +43,7 @@ const PATHS = {
   privacy: '/privacy',
   terms: '/terms',
   feedback: '/feedback',
+  testFeedback: '/feedback/usability',
 }
 
 function routeKeyFor(pathname) {
@@ -178,12 +180,12 @@ function ResultsFetcher({ url, onOpenProblem }) {
 }
 
 /** /problem/:id — looks the problem up in the current scan. */
-function ProblemRoute({ scan, problem, onBack }) {
+function ProblemRoute({ scan, problem, onBack, onRecheck }) {
   const { id } = useParams()
-  const resolved = problem
+  const resolved = (problem?.id === id ? problem : null)
     || [...(scan?.categories.flatMap((c) => c.problems) ?? []), ...(scan?.needsReview ?? [])].find((p) => p.id === id)
   if (!resolved) return <Navigate to={PATHS.landing} replace />
-  return <ProblemView problem={resolved} onBack={onBack} />
+  return <ProblemView problem={resolved} onBack={onBack} onRecheck={onRecheck} />
 }
 
 function AppRoutes() {
@@ -257,17 +259,17 @@ function AppRoutes() {
   const authed = Boolean(user)
   const storageReady = hasAttachedStorage(user)
 
-  const nav = (routeKey) => {
-    if (routeKey !== 'problem') setProblem(null)
-    navigate(PATHS[routeKey] || PATHS.landing)
-  }
+  // Leaving a problem page must not clear `problem`: that renders before the
+  // address changes, so ProblemRoute finds nothing and redirects home.
+  const nav = (routeKey) => navigate(PATHS[routeKey] || PATHS.landing)
 
-  /** Landing submit — run the real scan, then show results. */
-  const handleScan = async (url) => {
+  /** Run a live scan; for a signed-in user, pick up the saved copy too. */
+  const runScan = async (url) => {
     const result = await apiClient.runScan(url)
-    if (!result) throw new Error('The scanner returned no results — the site may have blocked it.')
     setScan(toScanViewModel(result, url)); setScanScannedAt(null)
     setProblem(null)
+    // A failed scan is `null`, or just `{ account }` when signed in.
+    if (!result?.problems) throw new Error('The scanner returned no results — the site may have blocked it.')
 
     if (result.account) {
       setUser((prev) => mergeAccountUpdate(prev, result.account))
@@ -278,8 +280,28 @@ function AppRoutes() {
         // Scan succeeded; dashboard will refresh on next visit.
       }
     }
+    return result
+  }
 
+  /** Landing submit — run the real scan, then show results. */
+  const handleScan = async (url) => {
+    const result = await runScan(url)
+    setScan(toScanViewModel(result, url))
+    setProblem(null)
     navigate(`${PATHS.results}?url=${encodeURIComponent(url)}`)
+  }
+
+  /** "Check again" — re-scan the problem's page and say if the rule still fails. */
+  const recheckProblem = async (p) => {
+    // Keep this problem open even if the new scan no longer lists it.
+    setProblem(p)
+    const result = await runScan(p.url)
+    // A live report moves on to the new results, unless another one was opened
+    // meanwhile. A saved report (?scanId=) is history, so it stays as it was.
+    if (!location.search.includes('scanId=')) {
+      setScan((prev) => (prev === scan ? toScanViewModel(result, p.url) : prev))
+    }
+    return recheckRule(result, p.id)
   }
 
   const openProblem = (p) => {
@@ -291,7 +313,6 @@ function AppRoutes() {
   }
 
   const backToResults = () => {
-    setProblem(null)
     if (location.search.includes('scanId=') || location.search.includes('url=')) {
       navigate({ pathname: PATHS.results, search: location.search })
       return
@@ -353,10 +374,7 @@ function AppRoutes() {
     }
   }
 
-  const auth = (p) => {
-    if (p === 'google') return
-    apiClient.githubLogin()
-  }
+  const auth = () => apiClient.githubLogin()
 
   const connectDone = async () => {
     await refreshUser()
@@ -510,6 +528,7 @@ function AppRoutes() {
         <Route path={PATHS.privacy} element={<LegalView doc="privacy" onNav={nav} />} />
         <Route path={PATHS.terms} element={<LegalView doc="terms" onNav={nav} />} />
         <Route path={PATHS.feedback} element={<FeedbackView />} />
+        <Route path={PATHS.testFeedback} element={<TestFeedbackView />} />
         <Route path="*" element={<NotFoundView onNav={nav} />} />
       </Routes>
     </AppShell>

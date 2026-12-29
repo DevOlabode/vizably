@@ -75,12 +75,7 @@ class AuthService {
 
   /** @param {string | undefined} inlineKey */
   _loadGitHubAppPrivateKey(inlineKey) {
-    const raw =
-      inlineKey ??
-      process.env.GITHUB_APP_PRIVATE_KEY ??
-      (process.env.GITHUB_APP_PRIVATE_KEY_PATH
-        ? require('fs').readFileSync(process.env.GITHUB_APP_PRIVATE_KEY_PATH, 'utf8')
-        : null);
+    const raw = inlineKey ?? process.env.GITHUB_APP_PRIVATE_KEY;
     if (!raw) {
       return null;
     }

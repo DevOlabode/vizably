@@ -40,10 +40,12 @@ function languageOf(snippet = '') {
 
 /**
  * @param {Problem} p
+ * @param {string} url  the scanned page, so one problem can be checked again
  */
-function toProblemViewModel(p) {
+function toProblemViewModel(p, url) {
   return {
     id: p.id,
+    url,
     name: p.name,
     level: p.impact || 'moderate',
     wcag: wcagFromTags(p.tags),
@@ -57,6 +59,23 @@ function toProblemViewModel(p) {
 }
 
 /**
+ * Whether one rule still fails in a fresh scan of the same page. A rule axe
+ * can no longer decide is `review`, not `fixed`: nothing confirmed the fix.
+ *
+ * @param {ScanResult} result
+ * @param {string} ruleId
+ * @returns {{ status: 'failing' | 'review' | 'fixed', count: number }}
+ */
+export function recheckRule(result, ruleId) {
+  const isRule = (p) => p.id === ruleId
+  const failing = Object.values(result.problems).flat().find(isRule)
+  if (failing) return { status: 'failing', count: failing.count ?? 1 }
+  const undecided = (result.needsManualReview || []).find(isRule)
+  if (undecided) return { status: 'review', count: undecided.count ?? 1 }
+  return { status: 'fixed', count: 0 }
+}
+
+/**
  * Build the results view model from a backend ScanResult.
  *
  * @param {ScanResult} result
@@ -65,7 +84,7 @@ function toProblemViewModel(p) {
 export function toScanViewModel(result, url) {
   const buckets = result?.problems || {}
   const categories = Object.entries(CATEGORY_META)
-    .map(([key, meta]) => ({ ...meta, problems: (buckets[key] || []).map(toProblemViewModel) }))
+    .map(([key, meta]) => ({ ...meta, problems: (buckets[key] || []).map((p) => toProblemViewModel(p, url)) }))
     .filter((c) => c.problems.length > 0)
 
   const counts = { critical: 0, serious: 0, moderate: 0, minor: 0 }
@@ -86,7 +105,7 @@ export function toScanViewModel(result, url) {
     // Checks axe couldn't decide: listed for a person to verify, never scored
     // or counted. Own ids, since one rule can also appear as a violation.
     needsReview: (result?.needsManualReview || []).map((p) => ({
-      ...toProblemViewModel(p),
+      ...toProblemViewModel(p, url),
       id: `${p.id}-review`,
       needsReview: true,
       // Neutral badge: axe's impact is how bad it would be *if* real, and this

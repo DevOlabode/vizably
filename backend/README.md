@@ -64,6 +64,8 @@ auth (Phase 1).
 | `GITHUB_APP_CLIENT_SECRET` | —                      | GitHub App OAuth **Client secret**           |
 | `GITHUB_REDIRECT_URI`    | `http://localhost:3000/api/auth/github/callback` | GitHub OAuth callback URL |
 | `ENCRYPTION_KEY`         | —                        | AES-256-GCM key for tokens at rest (base64)  |
+| `RESEND_API_KEY`         | —                        | [Resend](https://resend.com) key that emails usability feedback; without it the form reports an error |
+| `EMAIL_TO`               | —                        | Inbox that receives usability feedback. Until a domain is verified in Resend, this must be the Resend account's own address |
 
 Generate secrets (required — the server refuses to start without both):
 
@@ -129,6 +131,7 @@ shared via the repo.
    - `GITHUB_REDIRECT_URI=http://localhost:3000/api/auth/github/callback`
    - `GITHUB_APP_ID` — numeric **App ID** from the app **General** settings page
    - `GITHUB_APP_PRIVATE_KEY` — PEM from **Private keys** (Generate a private key).
+     Wrap the whole multi-line value in double quotes, or only its first line is read.
      Repo writes use **installation tokens** signed with this key; OAuth client
      credentials alone are not enough for Contents writes.
    - `SESSION_SECRET` and `ENCRYPTION_KEY` (see above)
@@ -210,8 +213,6 @@ once, so keep a copy in the team password manager; an App can hold several keys,
 so a lost or leaked one is replaced by generating a new key and deleting the old,
 without touching the Client ID.
 
-See also [`docs/guides/auth_storage_guide/githubGoogleAuthStorageImplementation.md`](../docs/guides/auth_storage_guide/githubGoogleAuthStorageImplementation.md) § OAuth App Configuration.
-
 ## Endpoints
 
 | Method | Path                      | Notes                                          |
@@ -235,6 +236,7 @@ See also [`docs/guides/auth_storage_guide/githubGoogleAuthStorageImplementation.
 | GET    | `/api/scans/:id`          | load one saved report from the user's store    |
 | DELETE | `/api/scans/:id`          | delete one saved report from the user's store  |
 | GET    | `/api/problems/:id`       | look up a single problem (legacy mock lookup)  |
+| POST   | `/api/feedback`           | email usability-test answers `{ answers: [{ question, answer }], replyTo? }` to the team; stores nothing (rate limited: 10 / 15 min per IP) |
 
 Every backend path lives under `/api` so one serverless function can claim the
 prefix; anything outside it is answered by the static SPA instead.
@@ -268,7 +270,7 @@ Set these in the Vercel dashboard for **Production and Preview** — never in
 
 `SESSION_SECRET`, `ENCRYPTION_KEY`, `GITHUB_APP_CLIENT_ID`,
 `GITHUB_APP_CLIENT_SECRET`, `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`,
-`GITHUB_REDIRECT_URI`, `FRONTEND_ORIGIN`.
+`GITHUB_REDIRECT_URI`, `FRONTEND_ORIGIN`, `RESEND_API_KEY`, `EMAIL_TO`.
 
 Point the GitHub App callback at
 `https://<your-domain>/api/auth/github/callback`. Preview deploys get random
@@ -366,4 +368,4 @@ assumed:
 ## See also
 
 - [`docs/plans/architecture-map.md`](../docs/plans/architecture-map.md) §6 — code architecture
-- [`docs/guides/axecore-integration.md`](../docs/guides/axecore-integration.md) — `this`-binding bug pattern
+- [Scanning](https://open.codrlabs.com/vizably/scanning/) on Codrlabs Open — the axe-core pipeline and the `this`-binding bug pattern
