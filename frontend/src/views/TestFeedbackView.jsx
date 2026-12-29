@@ -53,6 +53,7 @@ const focusOnMount = (element) => element?.focus()
 export default function TestFeedbackView({ client = apiClient }) {
   const [answers, setAnswers] = useState({})
   const [email, setEmail] = useState('')
+  const [linkedIn, setLinkedIn] = useState('')
   const [status, setStatus] = useState('editing') // 'editing' | 'sending' | 'sent'
   const [error, setError] = useState('')
   const sending = status === 'sending'
@@ -68,7 +69,10 @@ export default function TestFeedbackView({ client = apiClient }) {
     setError('')
     try {
       await client.sendFeedback({
-        answers: QUESTIONS.map((q) => ({ question: q.label, answer: answers[q.id] || '' })),
+        answers: [
+          ...QUESTIONS.map((q) => ({ question: q.label, answer: answers[q.id] || '' })),
+          ...(linkedIn.trim() ? [{ question: 'LinkedIn', answer: linkedIn }] : []),
+        ],
         replyTo: email.trim() || undefined,
       })
       setStatus('sent')
@@ -163,6 +167,13 @@ export default function TestFeedbackView({ client = apiClient }) {
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           hint="Only if you’re happy for us to follow up."
+        />
+        <Input
+          label="Your LinkedIn (optional)"
+          maxLength={200}
+          value={linkedIn}
+          onChange={(event) => setLinkedIn(event.target.value)}
+          hint="Your username or a link to your profile."
         />
         <p style={{ font: 'var(--font-body)', fontSize: 'var(--text-sm)', color: 'var(--text-muted)', lineHeight: 1.6, margin: 0 }}>
           Your answers are emailed to the Vizably team through a service called Resend. Please don’t include passwords or private links.

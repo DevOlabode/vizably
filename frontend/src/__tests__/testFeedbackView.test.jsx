@@ -57,6 +57,20 @@ describe('TestFeedbackView', () => {
     expect(screen.queryByRole('button', { name: /send feedback/i })).not.toBeInTheDocument()
   })
 
+  it('includes the LinkedIn profile only when the tester gives one', () => {
+    const sendFeedback = vi.fn(() => new Promise(() => {}))
+    render(
+      <MemoryRouter>
+        <TestFeedbackView client={{ sendFeedback }} />
+      </MemoryRouter>,
+    )
+    fireEvent.change(screen.getByLabelText(/your linkedin \(optional\)/i), { target: { value: 'linkedin.com/in/tester' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send feedback' }))
+
+    const [{ answers }] = sendFeedback.mock.calls[0]
+    expect(answers.at(-1)).toEqual({ question: 'LinkedIn', answer: 'linkedin.com/in/tester' })
+  })
+
   it('keeps the answers when sending fails, so the tester can try again', async () => {
     fillIn(vi.fn().mockRejectedValue(new Error('Your feedback couldn’t be sent.')))
 
