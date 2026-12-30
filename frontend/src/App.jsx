@@ -69,7 +69,7 @@ function AuthLoadingIndicator() {
  * /results — renders the in-memory scan; on a deep link / refresh it
  * reloads a saved report (?scanId=) or re-fetches by ?url=.
  */
-function ResultsRoute({ scan, onOpenProblem, onDelete }) {
+function ResultsRoute({ scan, scannedAt, onOpenProblem, onDelete }) {
   const [params] = useSearchParams()
   const scanId = params.get('scanId')
   const url = params.get('url')
@@ -81,6 +81,7 @@ function ResultsRoute({ scan, onOpenProblem, onDelete }) {
         onOpenProblem={onOpenProblem}
         scanId={scanId || undefined}
         onDelete={scanId ? onDelete : undefined}
+        scannedAt={scannedAt}
       />
     )
   }
@@ -101,6 +102,7 @@ function ResultsRoute({ scan, onOpenProblem, onDelete }) {
 function SavedScanFetcher({ scanId, onOpenProblem, onDelete }) {
   const navigate = useNavigate()
   const [viewModel, setViewModel] = useState(null)
+  const [savedScannedAt, setSavedScannedAt] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
@@ -111,6 +113,7 @@ function SavedScanFetcher({ scanId, onOpenProblem, onDelete }) {
       .then((payload) => {
         if (cancelled) return
         setViewModel(toScanViewModel(payload.result, payload.url))
+        setSavedScannedAt(payload.scannedAt)
       })
       .catch((err) => {
         if (cancelled) return
@@ -151,6 +154,7 @@ function SavedScanFetcher({ scanId, onOpenProblem, onDelete }) {
       onOpenProblem={onOpenProblem}
       scanId={scanId}
       onDelete={onDelete}
+      scannedAt={savedScannedAt}
     />
   )
 }
@@ -189,7 +193,8 @@ function AppRoutes() {
   const navigate = useNavigate()
   const location = useLocation()
 
-  const [scan, setScan] = useState(null)
+  const [scan, setScan] = useState(null)  
+    const [scanScannedAt, setScanScannedAt] = useState(null)
   const [problem, setProblem] = useState(null)
   const [user, setUser] = useState(null)
   const [authLoading, setAuthLoading] = useState(true)
@@ -282,6 +287,7 @@ function AppRoutes() {
   const handleScan = async (url) => {
     const result = await runScan(url)
     setScan(toScanViewModel(result, url))
+      setScanScannedAt(null)
     setProblem(null)
     navigate(`${PATHS.results}?url=${encodeURIComponent(url)}`)
   }
@@ -294,7 +300,8 @@ function AppRoutes() {
     // A live report moves on to the new results, unless another one was opened
     // meanwhile. A saved report (?scanId=) is history, so it stays as it was.
     if (!location.search.includes('scanId=')) {
-      setScan((prev) => (prev === scan ? toScanViewModel(result, p.url) : prev))
+      setScanScannedAt(null)
+        setScan((prev) => (prev === scan ? toScanViewModel(result, p.url) : prev))
     }
     return recheckRule(result, p.id)
   }
@@ -323,6 +330,7 @@ function AppRoutes() {
     try {
       const payload = await apiClient.getSavedScan(s.id)
       setScan(toScanViewModel(payload.result, payload.url))
+        setScanScannedAt(payload.scannedAt)
     } catch {
       setScan(null)
     }
@@ -480,8 +488,8 @@ function AppRoutes() {
     <AppShell route={route} onNav={nav} authed={authed && storageReady} user={shellUser} theme={theme} onToggleTheme={toggleTheme}>
       <Routes>
         <Route path={PATHS.landing} element={<LandingView onScan={handleScan} />} />
-        <Route path={PATHS.results} element={<ResultsRoute scan={scan} onOpenProblem={openProblem} onDelete={deleteSaved} />} />
-        <Route path={`${PATHS.problem}/:id`} element={<ProblemRoute scan={scan} problem={problem} onBack={backToResults} onRecheck={recheckProblem} />} />
+        <Route path={PATHS.results} element={<ResultsRoute scan={scan} scannedAt={scanScannedAt} onOpenProblem={openProblem} onDelete={deleteSaved} />} />
+        <Route path={`${PATHS.problem}/:id`} element={<ProblemRoute scan={scan} problem={problem} onBack={backToResults} onRecheck={recheckProblem} onRecheck={recheckProblem} />} />
         <Route path={PATHS.story} element={<StoryView onNav={nav} />} />
         <Route path={PATHS.donate} element={<DonateView onNav={nav} />} />
         <Route
