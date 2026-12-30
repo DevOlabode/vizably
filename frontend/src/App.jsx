@@ -300,7 +300,8 @@ function AppRoutes() {
     // A live report moves on to the new results, unless another one was opened
     // meanwhile. A saved report (?scanId=) is history, so it stays as it was.
     if (!location.search.includes('scanId=')) {
-      setScan((prev) => (prev === scan ? toScanViewModel(result, p.url) : prev))
+      setScanScannedAt(null)
+        setScan((prev) => (prev === scan ? toScanViewModel(result, p.url) : prev))
     }
     return recheckRule(result, p.id)
   }
